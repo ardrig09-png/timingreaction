@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Timing Reaction</title>
+  <style>
+    :root {
+      --bg: #f5f5f5;
+      --surface: #ffffff;
+      --text: #1a1a1a;
+      --text-secondary: #555555;
+      --bar-color: #1a1a1a;
+      --bar-bg: #e0e0e0;
+      --border: #cccccc;
+      --input-bg: #ffffff;
+      --input-border: #cccccc;
+      --button-bg: #1a1a1a;
+      --button-text: #ffffff;
+      --button-hover: #333333;
+      --overlay-bg: rgba(255, 255, 255, 0.96);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    }
+    body.dark {
+      --bg: #111111;
+      --surface: #1a1a1a;
+      --text: #eaeaea;
+      --text-secondary: #999999;
+      --bar-color: #eaeaea;
+      --bar-bg: #2a2a2a;
+      --border: #333333;
+      --input-bg: #222222;
+      --input-border: #444444;
+      --button-bg: #eaeaea;
+      --button-text: #111111;
+      --button-hover: #cccccc;
+      --overlay-bg: rgba(17, 17, 17, 0.96);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', 'Inter', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.3s, color 0.3s;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 860px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      justify-content: center;
+    }
+
+    .menu-panel {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 40px 36px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      width: 100%;
+      max-width: 440px;
+      border: 1px solid var(--border);
+      transition: all 0.3s;
+      position: relative;
+    }
+    .menu-title { font-size: 2rem; font-weight: 700; text-align: center; letter-spacing: 0.5px; }
+    .menu-title span { color: #e53935; }
+    .menu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .menu-label { font-weight: 500; }
+
+    .toggle-switch {
+      display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+      color: var(--text-secondary); font-weight: 500;
+    }
+    .switch-track {
+      width: 48px; height: 26px; border-radius: 13px; background: var(--border);
+      position: relative; transition: background 0.3s; flex-shrink: 0;
+    }
+    .switch-thumb {
+      position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+      border-radius: 50%; background: #fff; transition: left 0.3s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+    body.dark .switch-thumb { left: 25px; background: #eaeaea; }
+
+    input[type="color"] {
+      width: 40px; height: 32px; border: 2px solid var(--input-border);
+      border-radius: 8px; cursor: pointer; background: var(--input-bg); padding: 2px;
+    }
+    .num-input, .lang-select {
+      padding: 8px 10px; border: 2px solid var(--input-border); border-radius: 8px;
+      font-size: 0.95rem; background: var(--input-bg); color: var(--text); font-family: inherit;
+    }
+    .num-input { width: 80px; text-align: center; }
+    .lang-select { cursor: pointer; }
+
+    .btn {
+      padding: 12px 28px; border: none; border-radius: 10px; font-size: 1rem;
+      font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: inherit;
+      background: var(--button-bg); color: var(--button-text);
+    }
+    .btn:hover { background: var(--button-hover); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,0.15); }
+    .btn-start { width: 100%; background: #e53935; color: #fff; font-size: 1.1rem; padding: 14px; }
+    .btn-start:hover { background: #c62828; }
+    .btn-menu { background: transparent; border: 2px solid var(--border); color: var(--text); padding: 10px 22px; border-radius: 8px; }
+    .btn-menu:hover { background: var(--border); }
+
+    .checkbox-row { display: flex; align-items: center; gap: 12px; font-weight: 500; color: var(--text); }
+    .checkbox-row input[type="checkbox"] {
+      width: 20px; height: 20px; accent-color: #e53935; transform: scale(1.1); cursor: pointer;
+    }
+
+    .info-btn {
+      position: absolute; top: 16px; right: 16px; width: 36px; height: 36px;
+      border-radius: 50%; background: var(--button-bg); color: var(--button-text);
+      border: 2px solid var(--border); display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; font-weight: 700; cursor: pointer; transition: all 0.2s; font-family: inherit;
+    }
+    .info-btn:hover { background: var(--button-hover); border-color: #e53935; color: #e53935; }
+
+    .game-screen { display: none; flex-direction: column; align-items: center; width: 100%; gap: 8px; }
+    .game-screen.active { display: flex; }
+
+    .stats-row {
+      display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; align-items: center;
+      font-weight: 500; padding: 10px 20px; background: var(--surface); border-radius: 12px;
+      box-shadow: var(--shadow); border: 1px solid var(--border); min-width: 300px;
+    }
+    .stat-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .stat-value { font-size: 1.15rem; font-weight: 700; }
+    .stat-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); }
+    .stat-hits .stat-value { color: #4caf50; }
+    .stat-misses .stat-value { color: #e53935; }
+
+    .canvas-wrap {
+      width: 100%; max-width: 800px; border-radius: 16px; overflow: hidden;
+      box-shadow: var(--shadow); border: 1px solid var(--border); background: var(--surface);
+      cursor: none; /* скрываем системный курсор, когда захвачен */
+    }
+    canvas { display: block; width: 100%; height: auto; }
+
+    .game-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; max-width: 800px; gap: 16px; flex-wrap: wrap; margin-top: 4px;
+    }
+    .by-diamond { font-size: 0.8rem; color: var(--text-secondary); letter-spacing: 1.5px; opacity: 0.7; }
+
+    .overlay {
+      display: none; position: fixed; inset: 0; background: var(--overlay-bg);
+      z-index: 100; align-items: center; justify-content: center; flex-direction: column; gap: 20px;
+    }
+    .overlay.active { display: flex; }
+    .overlay-card {
+      background: var(--surface); border-radius: 20px; padding: 36px 32px; text-align: center;
+      box-shadow: var(--shadow); border: 1px solid var(--border); display: flex;
+      flex-direction: column; gap: 14px; max-width: 400px; width: 90%;
+    }
+    .overlay-title { font-size: 1.6rem; font-weight: 700; color: var(--text); }
+    .overlay-text { font-size: 1.05rem; color: var(--text-secondary); line-height: 1.5; }
+    .overlay-stat { font-size: 1.05rem; color: var(--text-secondary); }
+    .overlay-stat strong { color: var(--text); font-size: 1.15rem; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Главное меню -->
+    <div class="menu-panel" id="menuPanel">
+      <button class="info-btn" id="infoBtn" title="О тесте">i</button>
+      <div class="menu-title" id="menuTitle">Timing <span>Reaction</span></div>
+
+      <div class="menu-row">
+        <span class="menu-label" id="labelTheme">Тема</span>
+        <label class="toggle-switch" id="themeToggle">
+          <span id="themeLabelLight">Светлая</span>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span id="themeLabelDark">Тёмная</span>
+        </label>
+      </div>
+
+      <div class="menu-row">
+        <span class="menu-label" id="labelColor">Цвет шара</span>
+        <input type="color" id="ballColorPicker" value="#4da6ff">
+      </div>
+
+      <div class="menu-row">
+        <span class="menu-label" id="labelTarget">Попаданий для победы</span>
+        <input type="number" class="num-input" id="targetHitsInput" value="10" min="1" max="999">
+      </div>
+
+      <div class="menu-row">
+        <span class="menu-label" id="labelMinSpeed">Мин. скорость</span>
+        <input type="number" class="num-input" id="minSpeedInput" value="220" min="50" max="1500" step="10">
+        <span class="menu-label" id="labelMaxSpeed">Макс. скорость</span>
+        <input type="number" class="num-input" id="maxSpeedInput" value="750" min="50" max="1500" step="10">
+      </div>
+
+      <div class="menu-row">
+        <span class="menu-label" id="labelLang">Язык</span>
+        <select class="lang-select" id="langSelect">
+          <option value="ru">RU</option>
+          <option value="en">EN</option>
+        </select>
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="suddenDeathCheck">
+        <label for="suddenDeathCheck" id="labelSuddenDeath">Режим без ошибок (Sudden Death)</label>
+      </div>
+
+      <button class="btn btn-start" id="btnStart">Начать</button>
+    </div>
+
+    <!-- Игровой экран -->
+    <div class="game-screen" id="gameScreen">
+      <div class="stats-row">
+        <div class="stat-item"><span class="stat-value" id="timerDisplay">00:00</span><span class="stat-label" id="labelTimer">Секундомер</span></div>
+        <div class="stat-item"><span class="stat-value" id="fpsDisplay">60</span><span class="stat-label">FPS</span></div>
+        <div class="stat-item stat-hits"><span class="stat-value" id="hitsDisplay">0</span><span class="stat-label" id="labelHits">Попадания</span></div>
+        <div class="stat-item stat-misses"><span class="stat-value" id="missesDisplay">0</span><span class="stat-label" id="labelMisses">Промахи</span></div>
+      </div>
+      <div class="canvas-wrap"><canvas id="gameCanvas"></canvas></div>
+      <div class="game-footer">
+        <button class="btn btn-menu" id="btnMenu">В меню</button>
+        <span class="by-diamond">by DIAMOND</span>
+      </div>
+    </div>
+
+    <!-- Финальный оверлей -->
+    <div class="overlay" id="finalOverlay">
+      <div class="overlay-card">
+        <div class="overlay-title" id="finalTitle">Игра завершена!</div>
+        <div class="overlay-stat" id="finalTime">Общее время: <strong>00:00</strong></div>
+        <div class="overlay-stat" id="finalHits">Попадания: <strong>0</strong></div>
+        <div class="overlay-stat" id="finalMisses">Промахи: <strong>0</strong></div>
+        <div class="overlay-stat" id="finalAvgReaction">Средняя реакция: <strong>0 ms</strong></div>
+        <div class="overlay-stat" id="finalAccuracy">Точность: <strong>0%</strong></div>
+        <button class="btn btn-start" id="btnReplay">Повтор</button>
+        <button class="btn btn-start" id="btnRestart">В меню</button>
+      </div>
+    </div>
+
+    <!-- Информационное модальное окно -->
+    <div class="overlay" id="infoModal">
+      <div class="overlay-card">
+        <div class="overlay-title" id="infoTitle">О тесте</div>
+        <p class="overlay-text" id="infoText">
+          Этот тест развивает зрительно-моторную координацию, концентрацию внимания и точность тайминга. Тренировка помогает улучшить скорость реакции, что полезно как в киберспорте, так и в повседневной жизни.
+        </p>
+        <button class="btn btn-start" id="btnCloseInfo">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // ── DOM ──
+      const body = document.body;
+      const menuPanel = document.getElementById('menuPanel');
+      const gameScreen = document.getElementById('gameScreen');
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const finalOverlay = document.getElementById('finalOverlay');
+      const infoModal = document.getElementById('infoModal');
+
+      const btnStart = document.getElementById('btnStart');
+      const btnMenu = document.getElementById('btnMenu');
+      const btnRestart = document.getElementById('btnRestart');
+      const btnReplay = document.getElementById('btnReplay');
+      const themeToggle = document.getElementById('themeToggle');
+      const ballColorPicker = document.getElementById('ballColorPicker');
+      const targetHitsInput = document.getElementById('targetHitsInput');
+      const minSpeedInput = document.getElementById('minSpeedInput');
+      const maxSpeedInput = document.getElementById('maxSpeedInput');
+      const langSelect = document.getElementById('langSelect');
+      const suddenDeathCheck = document.getElementById('suddenDeathCheck');
+
+      const timerDisplay = document.getElementById('timerDisplay');
+      const fpsDisplay = document.getElementById('fpsDisplay');
+      const hitsDisplay = document.getElementById('hitsDisplay');
+      const missesDisplay = document.getElementById('missesDisplay');
+      const finalTitle = document.getElementById('finalTitle');
+      const finalTime = document.getElementById('finalTime');
+      const finalHits = document.getElementById('finalHits');
+      const finalMisses = document.getElementById('finalMisses');
+      const finalAvgReaction = document.getElementById('finalAvgReaction');
+      const finalAccuracy = document.getElementById('finalAccuracy');
+      const infoText = document.getElementById('infoText');
+      const infoTitle = document.getElementById('infoTitle');
+      const btnCloseInfo = document.getElementById('btnCloseInfo');
+      const infoBtn = document.getElementById('infoBtn');
+
+      // ── Переводы ──
+      const translations = {
+        ru: {
+          theme: 'Тема', light: 'Светлая', dark: 'Тёмная',
+          ballColor: 'Цвет шара', targetHits: 'Попаданий для победы',
+          minSpeed: 'Мин. скорость', maxSpeed: 'Макс. скорость',
+          language: 'Язык', start: 'Начать', menu: 'В меню',
+          timer: 'Секундомер', hits: 'Попадания', misses: 'Промахи',
+          gameOver: 'Игра завершена!', totalTime: 'Общее время',
+          totalHits: 'Попадания', totalMisses: 'Промахи',
+          suddenDeath: 'Режим без ошибок (Sudden Death)',
+          infoTitle: 'О тесте',
+          infoText: 'Этот тест развивает зрительно-моторную координацию, концентрацию внимания и точность тайминга. Тренировка помогает улучшить скорость реакции, что полезно как в киберспорте, так и в повседневной жизни.',
+          close: 'Закрыть', replay: 'Повтор',
+          averageReaction: 'Средняя реакция',
+          accuracy: 'Точность'
+        },
+        en: {
+          theme: 'Theme', light: 'Light', dark: 'Dark',
+          ballColor: 'Ball Color', targetHits: 'Hits to Win',
+          minSpeed: 'Min Speed', maxSpeed: 'Max Speed',
+          language: 'Language', start: 'Start', menu: 'Menu',
+          timer: 'Stopwatch', hits: 'Hits', misses: 'Misses',
+          gameOver: 'Game Over!', totalTime: 'Total Time',
+          totalHits: 'Hits', totalMisses: 'Misses',
+          suddenDeath: 'Sudden Death (No mistakes)',
+          infoTitle: 'About the test',
+          infoText: 'This test develops hand-eye coordination, concentration, and timing precision. Training helps improve reaction speed, which is beneficial in esports and everyday life.',
+          close: 'Close', replay: 'Replay',
+          averageReaction: 'Average reaction',
+          accuracy: 'Accuracy'
+        }
+      };
+      let currentLang = 'ru';
+      function t(key) { return translations[currentLang][key] || key; }
+
+      function updateUILanguage() {
+        document.getElementById('labelTheme').textContent = t('theme');
+        document.getElementById('themeLabelLight').textContent = t('light');
+        document.getElementById('themeLabelDark').textContent = t('dark');
+        document.getElementById('labelColor').textContent = t('ballColor');
+        document.getElementById('labelTarget').textContent = t('targetHits');
+        document.getElementById('labelMinSpeed').textContent = t('minSpeed');
+        document.getElementById('labelMaxSpeed').textContent = t('maxSpeed');
+        document.getElementById('labelLang').textContent = t('language');
+        btnStart.textContent = t('start');
+        btnMenu.textContent = t('menu');
+        document.getElementById('labelTimer').textContent = t('timer');
+        document.getElementById('labelHits').textContent = t('hits');
+        document.getElementById('labelMisses').textContent = t('misses');
+        finalTitle.textContent = t('gameOver');
+        btnRestart.textContent = t('menu');
+        btnReplay.textContent = t('replay');
+        document.getElementById('labelSuddenDeath').textContent = t('suddenDeath');
+        infoTitle.textContent = t('infoTitle');
+        infoText.textContent = t('infoText');
+        btnCloseInfo.textContent = t('close');
+        updateFinalTexts();
+      }
+
+      function updateFinalTexts() {
+        finalTime.innerHTML = t('totalTime') + ': <strong>' + formatTime(gameTotalTime) + '</strong>';
+        finalHits.innerHTML = t('totalHits') + ': <strong>' + gameHits + '</strong>';
+        finalMisses.innerHTML = t('totalMisses') + ': <strong>' + gameMisses + '</strong>';
+        const avgReact = gameAvgReaction ? gameAvgReaction.toFixed(1) : '0';
+        const acc = gameAccuracy ? gameAccuracy.toFixed(1) : '0';
+        finalAvgReaction.innerHTML = t('averageReaction') + ': <strong>' + avgReact + ' ms</strong>';
+        finalAccuracy.innerHTML = t('accuracy') + ': <strong>' + acc + '%</strong>';
+      }
+
+      // ── Тема ──
+      let isDark = false;
+      function applyTheme(dark) { isDark = dark; body.classList.toggle('dark', dark); }
+      themeToggle.addEventListener('click', () => applyTheme(!isDark));
+
+      // ── Язык ──
+      langSelect.addEventListener('change', () => { currentLang = langSelect.value; updateUILanguage(); });
+
+      // ── Информационное окно ──
+      function openInfoModal() { infoModal.classList.add('active'); }
+      function closeInfoModal() { infoModal.classList.remove('active'); }
+      infoBtn.addEventListener('click', openInfoModal);
+      btnCloseInfo.addEventListener('click', closeInfoModal);
+      infoModal.addEventListener('click', (e) => { if (e.target === infoModal) closeInfoModal(); });
+
+      // ── Игровые константы ──
+      const TARGET_RADIUS = 7;
+      const BALL_RADIUS = 14;
+      const HIT_TOLERANCE = 20;
+      const MIN_TELEPORT_DIST = 60;
+
+      // ── Состояние игры ──
+      let gameState = 'menu';
+      let gameHits = 0, gameMisses = 0, targetHits = 10;
+      let suddenDeath = false;
+      let gameMinSpeed = 220, gameMaxSpeed = 750;
+      let gameStartTime = 0, gameTotalTime = 0;
+      let ballColor = '#4da6ff';
+      let gameAvgReaction = 0, gameAccuracy = 0;
+
+      // Геометрия
+      let barStartX, barEndX, barY, targetX;
+      let ball = { x: 0, y: 0, speed: 0 };
+
+      // FPS
+      let fpsBuffer = [], smoothFPS = 60;
+
+      // Запись и управление мышью
+      let recording = [];
+      let mouseX = 0, mouseY = 0;
+      let pendingClick = false;
+      let clickMouseX = 0, clickMouseY = 0;
+      let isPointerLocked = false;
+      let currentDpr = 1; // devicePixelRatio для преобразования движения мыши
+
+      // Повтор
+      let replayStartTime = 0, replayFrameIndex = 0;
+
+      // ── Размеры canvas ──
+      function resizeCanvas() {
+        const maxWidth = Math.min(800, window.innerWidth - 40);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        currentDpr = dpr;
+        const displayWidth = maxWidth, displayHeight = 130;
+        canvas.style.width = displayWidth + 'px';
+        canvas.style.height = displayHeight + 'px';
+        canvas.width = Math.floor(displayWidth * dpr);
+        canvas.height = Math.floor(displayHeight * dpr);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.scale(dpr, dpr);
+        barStartX = 50; barEndX = displayWidth - 50;
+        barY = displayHeight / 2; targetX = displayWidth / 2;
+        ball.y = barY;
+      }
+
+      window.addEventListener('resize', () => {
+        if (gameState === 'playing' || gameState === 'replay') {
+          const ratio = (ball.x - barStartX) / Math.max(1, barEndX - barStartX);
+          resizeCanvas();
+          ball.x = barStartX + ratio * (barEndX - barStartX);
+          ball.x = clamp(ball.x);
+        }
+      });
+
+      function clamp(x) { return Math.max(barStartX + BALL_RADIUS, Math.min(barEndX - BALL_RADIUS, x)); }
+
+      function randomBallPosition() {
+        const minX = barStartX + BALL_RADIUS, maxX = barEndX - BALL_RADIUS;
+        const total = maxX - minX;
+        if (total < MIN_TELEPORT_DIST * 2) return minX + Math.random() * total;
+        const avoidMin = targetX - MIN_TELEPORT_DIST, avoidMax = targetX + MIN_TELEPORT_DIST;
+        const left = Math.max(0, avoidMin - minX), right = Math.max(0, maxX - avoidMax);
+        const validTotal = left + right;
+        if (validTotal <= 0) return minX + Math.random() * total;
+        const r = Math.random() * validTotal;
+        return r < left ? minX + r : avoidMax + (r - left);
+      }
+
+      function randomSpeed() {
+        const mag = gameMinSpeed + Math.random() * (gameMaxSpeed - gameMinSpeed);
+        return Math.random() < 0.5 ? mag : -mag;
+      }
+
+      function initBall() { ball.x = randomBallPosition(); ball.speed = randomSpeed(); ball.y = barY; }
+
+      function resetStats() {
+        gameHits = 0; gameMisses = 0; gameTotalTime = 0; gameStartTime = 0;
+        fpsBuffer = []; smoothFPS = 60; updateStatsDisplay();
+      }
+
+      function updateStatsDisplay() {
+        timerDisplay.textContent = formatTime(gameTotalTime);
+        fpsDisplay.textContent = Math.round(smoothFPS);
+        hitsDisplay.textContent = gameHits;
+        missesDisplay.textContent = gameMisses;
+      }
+
+      function formatTime(sec) {
+        const s = Math.floor(sec), mm = Math.floor(s / 60), ss = s % 60;
+        return String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+      }
+
+      // ── Обработка кликов ──
+      function handleShotPending() {
+        if (!pendingClick) return;
+        const displayWidth = parseFloat(canvas.style.width);
+        const displayHeight = parseFloat(canvas.style.height);
+        const ballXRatio = (ball.x - barStartX) / (barEndX - barStartX);
+        const mouseXRatio = clickMouseX / displayWidth;
+        const mouseYRatio = clickMouseY / displayHeight;
+        const hit = Math.abs(ball.x - targetX) < HIT_TOLERANCE;
+        let reactionTime = 0;
+        if (hit) {
+          reactionTime = (Math.abs(ball.x - targetX) / Math.abs(ball.speed)) * 1000;
+        }
+        recording.push({
+          ballXRatio, mouseXRatio, mouseYRatio,
+          hits: gameHits, misses: gameMisses,
+          time: gameTotalTime, fps: smoothFPS,
+          isClick: true, hit: hit,
+          reactionTime: reactionTime,
+          ballSpeed: ball.speed
+        });
+
+        if (hit) {
+          gameHits++;
+          ball.x = randomBallPosition();
+          ball.speed = randomSpeed();
+          updateStatsDisplay();
+          if (gameHits >= targetHits) { endGame(); return; }
+        } else {
+          gameMisses++;
+          updateStatsDisplay();
+          if (suddenDeath) { endGame(); return; }
+        }
+        pendingClick = false;
+      }
+
+      function endGame() {
+        gameState = 'finished';
+        gameTotalTime = (performance.now() - gameStartTime) / 1000;
+        updateStatsDisplay();
+        let totalReaction = 0, hitCount = 0;
+        for (const frame of recording) {
+          if (frame.hit) { totalReaction += frame.reactionTime; hitCount++; }
+        }
+        gameAvgReaction = hitCount > 0 ? totalReaction / hitCount : 0;
+        gameAccuracy = (gameHits + gameMisses) > 0 ? (gameHits / (gameHits + gameMisses) * 100) : 0;
+        updateFinalTexts();
+        finalOverlay.classList.add('active');
+        if (isPointerLocked) {
+          document.exitPointerLock();
+        }
+      }
+
+      function startGame() {
+        targetHits = parseInt(targetHitsInput.value) || 10;
+        if (targetHits < 1) targetHits = 1;
+        targetHitsInput.value = targetHits;
+        let minSpeed = parseInt(minSpeedInput.value) || 220;
+        let maxSpeed = parseInt(maxSpeedInput.value) || 750;
+        if (minSpeed < 50) minSpeed = 50;
+        if (maxSpeed < 50) maxSpeed = 50;
+        if (minSpeed > maxSpeed) [minSpeed, maxSpeed] = [maxSpeed, minSpeed];
+        gameMinSpeed = minSpeed; gameMaxSpeed = maxSpeed;
+        minSpeedInput.value = gameMinSpeed; maxSpeedInput.value = gameMaxSpeed;
+        ballColor = ballColorPicker.value;
+        suddenDeath = suddenDeathCheck.checked;
+        gameAvgReaction = 0; gameAccuracy = 0;
+        resetStats();
+        recording = [];
+        resizeCanvas();
+        initBall();
+        gameState = 'playing';
+        gameStartTime = performance.now();
+        gameTotalTime = 0;
+        menuPanel.classList.add('hidden');
+        gameScreen.classList.add('active');
+        finalOverlay.classList.remove('active');
+
+        // Центрируем виртуальный курсор и запрашиваем захват мыши
+        mouseX = targetX;
+        mouseY = barY;
+        canvas.requestPointerLock();
+        updateStatsDisplay();
+      }
+
+      function goToMenu() {
+        if (isPointerLocked) {
+          document.exitPointerLock();
+        }
+        gameState = 'menu';
+        menuPanel.classList.remove('hidden');
+        gameScreen.classList.remove('active');
+        finalOverlay.classList.remove('active');
+        recording = [];
+        pendingClick = false;
+      }
+
+      function startReplay() {
+        if (recording.length === 0) return;
+        if (isPointerLocked) {
+          document.exitPointerLock();
+        }
+        gameState = 'replay';
+        finalOverlay.classList.remove('active');
+        gameScreen.classList.add('active');
+        replayStartTime = performance.now();
+        replayFrameIndex = 0;
+        const first = recording[0];
+        gameHits = first.hits; gameMisses = first.misses;
+        gameTotalTime = first.time; smoothFPS = first.fps;
+        ball.x = barStartX + first.ballXRatio * (barEndX - barStartX);
+        updateStatsDisplay();
+      }
+
+      // ── Управление захватом мыши ──
+      function onPointerLockChange() {
+        isPointerLocked = (document.pointerLockElement === canvas);
+        if (isPointerLocked) {
+          // Центрируем виртуальный курсор при захвате
+          mouseX = targetX;
+          mouseY = barY;
+        } else {
+          // Если захват потерян во время игры, возвращаемся в меню
+          if (gameState === 'playing') {
+            goToMenu();
+          }
+        }
+      }
+
+      function onPointerLockError() {
+        // В случае ошибки захвата игра продолжается без скрытия курсора
+        isPointerLocked = false;
+      }
+
+      document.addEventListener('pointerlockchange', onPointerLockChange);
+      document.addEventListener('pointerlockerror', onPointerLockError);
+
+      // ── Обработчики ввода ──
+      function onMouseMove(e) {
+        if (isPointerLocked) {
+          const displayWidth = parseFloat(canvas.style.width);
+          const displayHeight = parseFloat(canvas.style.height);
+          mouseX += e.movementX / currentDpr;
+          mouseY += e.movementY / currentDpr;
+          mouseX = Math.max(0, Math.min(displayWidth, mouseX));
+          mouseY = Math.max(0, Math.min(displayHeight, mouseY));
+        } else {
+          const rect = canvas.getBoundingClientRect();
+          mouseX = e.clientX - rect.left;
+          mouseY = e.clientY - rect.top;
+        }
+      }
+
+      function onUserAction(e) {
+        if (gameState !== 'playing') return;
+        if (e.target.closest('button, input, select, label, .overlay, .menu-panel')) return;
+        e.preventDefault();
+        pendingClick = true;
+        clickMouseX = mouseX;
+        clickMouseY = mouseY;
+      }
+
+      canvas.addEventListener('mousemove', onMouseMove);
+      canvas.addEventListener('mousedown', onUserAction);
+      canvas.addEventListener('touchstart', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.touches[0];
+        if (touch) { mouseX = touch.clientX - rect.left; mouseY = touch.clientY - rect.top; }
+        onUserAction(e);
+      }, { passive: false });
+
+      btnStart.addEventListener('click', startGame);
+      btnMenu.addEventListener('click', (e) => { e.stopPropagation(); goToMenu(); });
+      btnRestart.addEventListener('click', goToMenu);
+      btnReplay.addEventListener('click', startReplay);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (infoModal.classList.contains('active')) closeInfoModal();
+          else if (gameState === 'playing' || gameState === 'replay') goToMenu();
+          else if (finalOverlay.classList.contains('active')) goToMenu();
+        }
+      });
+
+      // ── Игровой цикл ──
+      let lastTime = performance.now();
+      let animFrame;
+      function loop(now) {
+        animFrame = requestAnimationFrame(loop);
+        const dt = Math.min((now - lastTime) / 1000, 0.1);
+        lastTime = now;
+        if (dt > 0) {
+          fpsBuffer.push(1 / dt);
+          if (fpsBuffer.length > 30) fpsBuffer.shift();
+          smoothFPS = fpsBuffer.reduce((a, b) => a + b, 0) / fpsBuffer.length;
+        }
+
+        if (gameState === 'playing') {
+          if (pendingClick) {
+            handleShotPending();
+            if (gameState !== 'playing') return;
+          }
+          gameTotalTime = (now - gameStartTime) / 1000;
+          ball.x += ball.speed * dt;
+          if (ball.x - BALL_RADIUS <= barStartX) { ball.x = barStartX + BALL_RADIUS; ball.speed = Math.abs(ball.speed); }
+          else if (ball.x + BALL_RADIUS >= barEndX) { ball.x = barEndX - BALL_RADIUS; ball.speed = -Math.abs(ball.speed); }
+          updateStatsDisplay();
+
+          const displayWidth = parseFloat(canvas.style.width);
+          const displayHeight = parseFloat(canvas.style.height);
+          const ballXRatio = (ball.x - barStartX) / (barEndX - barStartX);
+          const mouseXRatio = mouseX / displayWidth;
+          const mouseYRatio = mouseY / displayHeight;
+          recording.push({
+            ballXRatio, mouseXRatio, mouseYRatio,
+            hits: gameHits, misses: gameMisses,
+            time: gameTotalTime, fps: smoothFPS,
+            isClick: false, hit: false,
+            reactionTime: 0, ballSpeed: ball.speed
+          });
+        }
+
+        if (gameState === 'replay') {
+          const elapsed = (now - replayStartTime) / 1000;
+          let frame = recording[0];
+          for (let i = 0; i < recording.length; i++) {
+            if (recording[i].time <= elapsed) { frame = recording[i]; replayFrameIndex = i; }
+            else break;
+          }
+          ball.x = barStartX + frame.ballXRatio * (barEndX - barStartX);
+          gameHits = frame.hits; gameMisses = frame.misses;
+          gameTotalTime = frame.time; smoothFPS = frame.fps;
+          updateStatsDisplay();
+
+          if (replayFrameIndex >= recording.length - 1 && elapsed >= recording[recording.length-1].time) {
+            gameState = 'finished';
+            let totalReaction = 0, hitCount = 0;
+            for (const f of recording) { if (f.hit) { totalReaction += f.reactionTime; hitCount++; } }
+            gameAvgReaction = hitCount > 0 ? totalReaction / hitCount : 0;
+            gameAccuracy = (gameHits + gameMisses) > 0 ? (gameHits / (gameHits + gameMisses) * 100) : 0;
+            updateFinalTexts();
+            finalOverlay.classList.add('active');
+            gameScreen.classList.add('active');
+          }
+        }
+
+        draw();
+      }
+
+      function draw() {
+        const w = parseFloat(canvas.style.width), h = parseFloat(canvas.style.height);
+        ctx.clearRect(0, 0, w, h);
+        const dark = isDark;
+        const barMain = dark ? '#eaeaea' : '#1a1a1a';
+        const barShadow = dark ? '#2a2a2a' : '#d5d5d5';
+
+        ctx.fillStyle = barShadow;
+        roundRect(ctx, barStartX - 8, barY - 7, barEndX - barStartX + 16, 14, 7, barShadow);
+        ctx.fillStyle = barMain;
+        roundRect(ctx, barStartX, barY - 4, barEndX - barStartX, 8, 4, barMain);
+
+        ctx.strokeStyle = dark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.4)';
+        ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+        ctx.beginPath(); ctx.moveTo(barStartX, barY); ctx.lineTo(barEndX, barY); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Цель
+        ctx.fillStyle = dark ? 'rgba(229,57,53,0.45)' : 'rgba(229,57,53,0.3)';
+        ctx.beginPath(); ctx.arc(targetX, barY, TARGET_RADIUS + 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e53935';
+        ctx.beginPath(); ctx.arc(targetX, barY, TARGET_RADIUS, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(targetX, barY, TARGET_RADIUS, 0, Math.PI * 2); ctx.stroke();
+
+        // Шар
+        if (gameState !== 'menu') {
+          ctx.fillStyle = 'rgba(0,0,0,0.2)';
+          ctx.beginPath(); ctx.arc(ball.x, ball.y + 3, BALL_RADIUS, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = hexToRgba(ballColor, 0.35);
+          ctx.beginPath(); ctx.arc(ball.x, ball.y, BALL_RADIUS + 4, 0, Math.PI * 2); ctx.fill();
+          const grad = ctx.createRadialGradient(ball.x - 4, ball.y - 4, BALL_RADIUS * 0.1, ball.x, ball.y, BALL_RADIUS);
+          grad.addColorStop(0, lighten(ballColor, 50));
+          grad.addColorStop(0.7, ballColor);
+          grad.addColorStop(1, darken(ballColor, 30));
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.arc(ball.x, ball.y, BALL_RADIUS, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          ctx.beginPath(); ctx.arc(ball.x - 4, ball.y - 5, BALL_RADIUS * 0.3, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Игровой курсор (когда захвачена мышь)
+        if (gameState === 'playing' && isPointerLocked) {
+          ctx.strokeStyle = '#e53935';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(mouseX - 8, mouseY);
+          ctx.lineTo(mouseX - 4, mouseY);
+          ctx.moveTo(mouseX + 4, mouseY);
+          ctx.lineTo(mouseX + 8, mouseY);
+          ctx.moveTo(mouseX, mouseY - 8);
+          ctx.lineTo(mouseX, mouseY - 4);
+          ctx.moveTo(mouseX, mouseY + 4);
+          ctx.lineTo(mouseX, mouseY + 8);
+          ctx.stroke();
+        }
+
+        // Фантомный курсор при повторе
+        if (gameState === 'replay' && recording.length > 0) {
+          const frame = recording[replayFrameIndex];
+          const phantomX = frame.mouseXRatio * w;
+          const phantomY = frame.mouseYRatio * h;
+          ctx.fillStyle = frame.isClick ? 'rgba(229, 57, 53, 0.9)' : 'rgba(255,255,255,0.8)';
+          ctx.beginPath(); ctx.arc(phantomX, phantomY, frame.isClick ? 8 : 5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = frame.isClick ? '#fff' : 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2; ctx.stroke();
+          if (frame.isClick && frame.hit) {
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 12px "Segoe UI", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.shadowColor = 'rgba(0,0,0,0.8)';
+            ctx.shadowBlur = 4;
+            ctx.fillText(Math.round(frame.reactionTime) + ' ms', phantomX, phantomY - 16);
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+          }
+        }
+
+        if (gameState === 'playing') {
+          ctx.fillStyle = dark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.025)';
+          ctx.fillRect(targetX - HIT_TOLERANCE, barY - 28, HIT_TOLERANCE * 2, 56);
+        }
+      }
+
+      function roundRect(ctx, x, y, w, h, r, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+        ctx.arcTo(x + w, y, x + w, y + r, r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+        ctx.lineTo(x + r, y + h);
+        ctx.arcTo(x, y + h, x, y + h - r, r);
+        ctx.lineTo(x, y + r);
+        ctx.arcTo(x, y, x + r, y, r);
+        ctx.closePath(); ctx.fill();
+      }
+
+      function hexToRgba(hex, a) {
+        const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+        return `rgba(${r},${g},${b},${a})`;
+      }
+      function lighten(hex, p) {
+        const r = Math.min(255, parseInt(hex.slice(1,3),16)+p);
+        const g = Math.min(255, parseInt(hex.slice(3,5),16)+p);
+        const b = Math.min(255, parseInt(hex.slice(5,7),16)+p);
+        return `rgb(${r},${g},${b})`;
+      }
+      function darken(hex, p) {
+        const r = Math.max(0, parseInt(hex.slice(1,3),16)-p);
+        const g = Math.max(0, parseInt(hex.slice(3,5),16)-p);
+        const b = Math.max(0, parseInt(hex.slice(5,7),16)-p);
+        return `rgb(${r},${g},${b})`;
+      }
+
+      function init() {
+        applyTheme(false);
+        updateUILanguage();
+        resizeCanvas();
+        ball.y = barY; ball.x = targetX; ball.speed = 0;
+        goToMenu();
+        lastTime = performance.now();
+        animFrame = requestAnimationFrame(loop);
+      }
+
+      init();
+      window.addEventListener('beforeunload', () => {
+        cancelAnimationFrame(animFrame);
+        if (isPointerLocked) document.exitPointerLock();
+      });
+    })();
+  </script>
+</body>
+</html>
